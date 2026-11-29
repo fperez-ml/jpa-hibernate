@@ -21,6 +21,7 @@ import java.util.Scanner;
 import java.util.logging.Logger;
 import me.accesodatos.hibernate.controlador.Controlador;
 import me.accesodatos.hibernate.matriculacion.MatriculacionServicio;
+import me.accesodatos.hibernate.matriculacion.SimulacionMatriculacion;
 import me.accesodatos.hibernate.modelo.Alumno;
 import me.accesodatos.hibernate.modelo.Modulo;
 
@@ -56,9 +57,10 @@ public class Hibernate {
             System.out.println("3. Borrar la tabla Alumnos");
             System.out.println("=== Gestión de Modulos ===");
             System.out.println("10. Ingesta de los datos de Modulos");
-            System.out.println("11. Borrar la tabla Modulos");
+            System.out.println("13. Borrar la tabla Modulos");
             System.out.println("=== Matriculación ===");
             System.out.println("20. Simulación de Matriculación");
+            System.out.println("23. Borrar la tabla Matriculas");
             System.out.printf("%d. Salir\n", OPCION_SALIR);
 
             System.out.print("Elije una opción: ");
@@ -86,21 +88,14 @@ public class Hibernate {
                     msg = String.format("Ingestando fichero %s", DATOS_MODULOS.toString());
                     controlador.ingesterDatosModulos(DATOS_MODULOS.toString());
                     break;
-                case 11:
+                case 13:
                     controlador.borrarDatos(true, "modulos");
                     break;
                 case 20:
-                    String modulosMatriculados[] = {"0486", "0488"};
-                    MatriculacionServicio ms = new MatriculacionServicio(NOMBRE_PU);
-                    Alumno alumno = ms.buscarAlumnoPorCorreo("carlos.mendoza@example.com");
-
-                    System.out.printf("\n\n --- Resultado ---\n\nAlumno: %s\n\n", alumno);
-                    for (String m : modulosMatriculados) {
-                        Modulo modulo = ms.buscarModuloPorCodigo(m);
-                        System.out.printf("\tMatriculado en el Modulo: %s\n", modulo);
-                        ms.matriculacion(modulo, alumno);
-                    }
-
+                    SimulacionMatriculacion.simulacionMatriculacion(NOMBRE_PU);
+                    break;
+                case 23:
+                    controlador.borrarDatos(true, "matriculas");
                     break;
                 default:
                     System.out.println("Cerrando el programa");
