@@ -10,6 +10,9 @@
         
         <!-- Genera la tabla en el caso de no existir -->
         <class>me.accesodatos.hibernate.modelo.Alumno</class>
+        <class>me.accesodatos.hibernate.modelo.Modulo</class>
+        <class>me.accesodatos.hibernate.modelo.Matricula</class>
+        
         
         <properties>
             <!-- Configuración del driver y conexión JDBC -->

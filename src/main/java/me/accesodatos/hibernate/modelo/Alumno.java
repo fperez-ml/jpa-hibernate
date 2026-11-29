@@ -8,38 +8,45 @@ package me.accesodatos.hibernate.modelo;
  *
  * @author fperez
  */
-
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.Collection;
 
 @Entity
-@Table(name="alumnos", schema="hibernate_db")
+@Table(name = "alumnos", schema = "hibernate_db")
 public class Alumno {
-    
-    @Id
-    @GeneratedValue(strategy=GenerationType.IDENTITY)
-    @Column(name="id", nullable=false)
-    private int id;
-    
-    @Basic
-    @Column(name="nombre", nullable=false, length=25)
-    private String nombre;
-    
-    @Basic
-    @Column(name="apellidos", nullable=false, length=50)
-    private String apellidos;
-    
-    @Basic
-    @Column(name="correoElectronico", nullable=false, unique=true, length=50)    
-    private String correoElectronico;
 
-    public Alumno(String nombre, String apellidos, String correoElectronico) {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(nullable = false)
+    private int idAlumno;
+
+    @Basic
+    @Column(nullable = false, length = 25)
+    private String nombre;
+
+    @Basic
+    @Column(nullable = false, length = 50)
+    private String apellidos;
+
+    @Basic
+    @Column(nullable = false, unique = true, length = 50)
+    private String correoElectronicoAlumno;
+
+    @OneToMany(mappedBy = "alumno")
+    private Collection<Matricula> matriculas = new ArrayList<>();
+
+    public Alumno() {
+    }
+
+    public Alumno(String nombre, String apellidos, String correoElectronicoAlumno) {
         this.nombre = nombre;
         this.apellidos = apellidos;
-        this.correoElectronico = correoElectronico;
+        this.correoElectronicoAlumno = correoElectronicoAlumno;
     }
 
     public int getId() {
-        return id;
+        return idAlumno;
     }
 
     public String getNombre() {
@@ -51,11 +58,11 @@ public class Alumno {
     }
 
     public String getCorreoElectronico() {
-        return correoElectronico;
+        return correoElectronicoAlumno;
     }
 
     public void setId(int id) {
-        this.id = id;
+        this.idAlumno = id;
     }
 
     public void setNombre(String nombre) {
@@ -67,15 +74,15 @@ public class Alumno {
     }
 
     public void setCorreoElectronico(String correoElectronico) {
-        this.correoElectronico = correoElectronico;
+        this.correoElectronicoAlumno = correoElectronico;
     }
-    
+
     @Override
-    public String toString(){
+    public String toString() {
         String result;
-        
-        result = String.format("Alumno: %s %s - Correo Electónico: %s",this.nombre, this.apellidos, this.correoElectronico);
-        
+
+        result = String.format("Alumno: %s %s - Correo Electónico: %s", this.nombre, this.apellidos, this.correoElectronicoAlumno);
+
         return result;
     }
 }

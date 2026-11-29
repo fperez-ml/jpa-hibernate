@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.Persistence;
+import jakarta.persistence.Query;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -16,8 +17,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 import java.util.logging.Logger;
+import me.accesodatos.hibernate.controlador.Controlador;
+import me.accesodatos.hibernate.matriculacion.MatriculacionServicio;
 import me.accesodatos.hibernate.modelo.Alumno;
+import me.accesodatos.hibernate.modelo.Modulo;
 
 /**
  *
@@ -26,94 +31,82 @@ import me.accesodatos.hibernate.modelo.Alumno;
 public class Hibernate {
 
     private static final Logger LOGGER = Logger.getLogger(Hibernate.class.getName());
-    private static final Path DATOS = Paths.get("datos/alumnos.csv");
+    private static final int OPCION_SALIR = 0;
+    private static final Path DATOS = Paths.get("datos/");
+    private static final Path DATOS_ALUMNOS = Paths.get(DATOS.toString(), "alumnos.csv");
+    private static final Path DATOS_MODULOS = Paths.get(DATOS.toString(), "modulos.csv");
+    private static String msg = "Opción no disponible";
+    private static String NOMBRE_PU = "hibernate_pu";
+    private static Controlador controlador = null;
 
     public static void main(String[] args) {
 
-        String nombrePU = "hibernate_pu"; //Nombre de la Persistence Unit
-        String msg; //LOGGER msg
+        //Nombre de la Persistence Unit
         // lectura de arguments
-        Path ruta = (args.length > 0) ? Paths.get(args[0]) : DATOS;
+        controlador = Controlador.getInstanciaControlador(NOMBRE_PU);
 
-        File fichero = new File(ruta.toString());
+        Scanner input = new Scanner(System.in);
 
-        if (!fichero.exists()) {
-            msg = String.format("El fichero: %s NO EXISTE!", ruta.toString());
-            LOGGER.warning(msg);
-            System.exit(0);
-        }
+        int opcion = 0;
+        do {
+            System.out.println("Elije una opción");
+            System.out.println("=== Gestión de Alumnos ===");
+            System.out.println("1. Ingesta los datos de Alumnos");
+            System.out.println("2. Borrar datos de Alumnos");
+            System.out.println("3. Borrar la tabla Alumnos");
+            System.out.println("=== Gestión de Modulos ===");
+            System.out.println("10. Ingesta de los datos de Modulos");
+            System.out.println("11. Borrar la tabla Modulos");
+            System.out.println("=== Matriculación ===");
+            System.out.println("20. Simulación de Matriculación");
+            System.out.printf("%d. Salir\n", OPCION_SALIR);
 
-        //Leemos el fichero de datos
-        msg = String.format("Lectura del fichero: %s", fichero.getAbsolutePath());
-        LOGGER.info(msg);
-        List<Alumno> alumnos = leerFicheroDatos(fichero.getAbsolutePath());
+            System.out.print("Elije una opción: ");
 
-        //Ingesta del fichero Alumnos en Base de Datos
-        EntityTransaction transaccion = null; //Para ser usado en catch
-        try (
-                EntityManagerFactory emf = Persistence.createEntityManagerFactory(nombrePU); 
-                EntityManager em = emf.createEntityManager();) {
-            
-            transaccion = em.getTransaction();
-            transaccion.begin();
-
-            for (Alumno alumno: alumnos){
-                em.persist(alumno);
+            while (!input.hasNextInt()) {
+                System.out.println("Por favor, elije una opacion");
+                input.next();
             }
-            transaccion.commit();
+            opcion = input.nextInt();
 
-        } catch (Exception e) {
-            if(transaccion != null && transaccion.isActive()){
-                transaccion.rollback();
-            }
-            e.printStackTrace();
-        } 
+            switch (opcion) {
+                case 1:
+                    Path ruta = (args.length > 0) ? Paths.get(args[0]) : DATOS_ALUMNOS;
+                    msg = String.format("Ingestando fichero %s", ruta.toString());
+                    System.out.println(msg);
+                    controlador.ingestarDatosAlumnos(ruta.toString());
+                    break;
+                case 2:
+                    controlador.borrarDatos(false, "alumnos");
+                    break;
+                case 3:
+                    controlador.borrarDatos(true, "alumnos");
+                    break;
+                case 10:
+                    msg = String.format("Ingestando fichero %s", DATOS_MODULOS.toString());
+                    controlador.ingesterDatosModulos(DATOS_MODULOS.toString());
+                    break;
+                case 11:
+                    controlador.borrarDatos(true, "modulos");
+                    break;
+                case 20:
+                    String modulosMatriculados[] = {"0486", "0488"};
+                    MatriculacionServicio ms = new MatriculacionServicio(NOMBRE_PU);
+                    Alumno alumno = ms.buscarAlumnoPorCorreo("carlos.mendoza@example.com");
 
-        System.out.println("(wip) Trabajando en el programa");
-    }
+                    System.out.printf("\n\n --- Resultado ---\n\nAlumno: %s\n\n", alumno);
+                    for (String m : modulosMatriculados) {
+                        Modulo modulo = ms.buscarModuloPorCodigo(m);
+                        System.out.printf("\tMatriculado en el Modulo: %s\n", modulo);
+                        ms.matriculacion(modulo, alumno);
+                    }
 
-    public static List<Alumno> leerFicheroDatos(String rutaFichero) {
-        return leerFicheroDatos(rutaFichero, true);
-    }
-
-    public static List<Alumno> leerFicheroDatos(String rutaFichero,
-            boolean primerLineaCabecera) {
-        List<Alumno> alumnos = new ArrayList<Alumno>();
-
-        try (
-                BufferedReader br = new BufferedReader(new FileReader(rutaFichero))) {
-
-            String linea;
-            boolean esCabecera = primerLineaCabecera;
-
-            while ((linea = br.readLine()) != null) {
-                //Saltamos la primera linea
-                if (esCabecera) {
-                    esCabecera = false;
-                    continue;
-                }
-
-                //Saltamos lineas vacias
-                if (linea.trim().isEmpty()) {
-                    continue;
-                }
-
-                String datos[] = linea.split(",");
-
-                //Comprobamos longitud registro es igual num param constructor
-                if (datos.length == 3) {
-                    String nombre = datos[0].trim();
-                    String appelidos = datos[1].trim();
-                    String correoElectronico = datos[2].trim();
-                    alumnos.add(new Alumno(nombre, appelidos,
-                            correoElectronico));
-                }
-
+                    break;
+                default:
+                    System.out.println("Cerrando el programa");
             }
 
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return alumnos;
+        } while (opcion != OPCION_SALIR);
+
     }
 }
